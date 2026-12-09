@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from backend.schemas import ChatRequest
-from backend.llm import generate_response
+from backend.llm import stream_response
+from fastapi.responses import StreamingResponse
+
 # create an application instance
 app = FastAPI()
 
@@ -25,5 +27,7 @@ def about():
 
 @app.post("/chat")
 def chat(data: ChatRequest):
-    reply = generate_response(data.message)
-    return {"reply": reply}
+    return StreamingResponse(
+        stream_response(data.message),
+        media_type="text/plain"  # tells the client what kinf of content it is receivingA
+    )

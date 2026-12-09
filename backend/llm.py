@@ -1,6 +1,7 @@
 import os
 from dotenv import load_dotenv
 from google import genai
+from collections.abc import Iterator
 
 load_dotenv()
 
@@ -11,11 +12,14 @@ if not api_key:
 
 client = genai.Client(api_key=api_key)
 
-def generate_response(message: str) -> str: # what kind of data goes in what kind of data comes out
-    response = client.models.generate_content(
+
+def stream_response(message: str) -> Iterator[str]: # returns an iterator whose values are strings
+    response = client.models.generate_content_stream( # request a stream of response chunks from Gemini
         model = "gemini-3.5-flash-lite",
         contents = message
     )
 
-    return response.text
+    for chunk in response:  # iterate through the chunks
+        if chunk.text: # not every chunk necessarily contains a generated text
+            yield chunk.text
 
