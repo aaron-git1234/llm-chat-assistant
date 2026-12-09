@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from backend.schemas import ChatRequest
+from backend.llm import generate_response
 # create an application instance
 app = FastAPI()
 
@@ -24,4 +25,5 @@ def about():
 
 @app.post("/chat")
 def chat(data: ChatRequest):
-    return {"reply": data.message}
+    reply = generate_response(data.message)
+    return {"reply": reply}
