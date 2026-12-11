@@ -31,9 +31,9 @@ def about():
         "developer": "Aaron"
     }
 
-def stream_and_save(message:str) -> Iterator[str]:
+def stream_and_save(messages: list[dict]) -> Iterator[str]:
     chunks = []
-    for chunk in stream_response(message):
+    for chunk in stream_response(messages):
         chunks.append(chunk)
         yield chunk
 
@@ -45,8 +45,11 @@ def stream_and_save(message:str) -> Iterator[str]:
 @app.post("/chat")
 def chat(data: ChatRequest):
     save_message("user", data.message)
+
+    messages = get_messages()
+
     return StreamingResponse(
-        stream_and_save(data.message),
+        stream_and_save(messages),
         media_type="text/plain"  # tells the client what kind of content it is receivingA
     )
 

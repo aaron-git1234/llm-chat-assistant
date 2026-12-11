@@ -12,14 +12,33 @@ if not api_key:
 
 client = genai.Client(api_key=api_key)
 
+def format_history(messages: list[dict]) -> list[dict]:
+    contents = []
 
-def stream_response(message: str) -> Iterator[str]: # returns an iterator whose values are strings
+    for message in messages:
+        contents.append(
+            {
+                "role": message["role"],
+                "parts": [
+                    {"text": message["content"]}
+                ]
+            }
+        )
+
+    return contents
+
+
+def stream_response(messages: list[dict]) -> Iterator[str]: # returns an iterator whose values are strings
+
+    contents = format_history(messages)
+
     response = client.models.generate_content_stream( # request a stream of response chunks from Gemini
         model = "gemini-3.5-flash-lite",
-        contents = message
+        contents = contents
     )
 
     for chunk in response:  # iterate through the chunks
         if chunk.text: # not every chunk necessarily contains a generated text
             yield chunk.text
+
 
