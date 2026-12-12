@@ -3,7 +3,12 @@ from backend.schemas import ChatRequest
 from backend.llm import stream_response
 from fastapi.responses import StreamingResponse
 from contextlib import asynccontextmanager
-from backend.database import init_db, get_messages, save_message
+from backend.database import (
+    init_db,
+    get_messages,
+    save_message,
+    clear_messages
+)
 from collections.abc import Iterator
 
 @asynccontextmanager
@@ -57,3 +62,11 @@ def chat(data: ChatRequest):
 @app.get("/history")
 def get_history():
     return get_messages()
+
+@app.delete("/history")
+def delete_history():
+    clear_messages()
+
+    return {
+        "message": "Conversation history cleared"
+    }

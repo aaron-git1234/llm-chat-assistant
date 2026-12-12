@@ -71,16 +71,13 @@ def get_messages() -> list[dict]:
     finally:
         connection.close()
 
+def clear_messages() -> None:
+    connection = get_connection()
 
+    try:
+        connection.execute("DELETE FROM messages")
+        connection.commit()
 
-
-
-
-if __name__ == "__main__":
-    init_db()
-
-    messages = get_messages()
-
-    for message in messages:
-        print(message)
+    finally:
+        connection.close()
 
