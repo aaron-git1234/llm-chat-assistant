@@ -5,6 +5,32 @@ from collections.abc import Iterator
 BACKEND_URL = "http://127.0.0.1:8000"
 
 
+def load_history() -> list[dict]:
+    response = requests.get(
+        f"{BACKEND_URL}/history",
+        timeout=10
+    )
+
+    response.raise_for_status()
+
+    messages = response.json()
+
+    history = []
+
+    for message in messages:
+        role = message["role"]
+
+        if role == "model":
+            role = "assistant"
+
+        history.append({
+            "role": role,
+            "content": message["content"]
+        })
+
+    return history
+
+
 def stream_message(message: str) -> Iterator[str]:
     with requests.post(
         f"{BACKEND_URL}/chat",
@@ -26,7 +52,7 @@ def stream_message(message: str) -> Iterator[str]:
 st.title("LLM Chat Assistant")
 
 if "messages" not in st.session_state:
-    st.session_state.messages = []
+    st.session_state.messages = load_history()
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
