@@ -1,4 +1,5 @@
 import pytest
+from fastapi.testclient import TestClient
 from backend import database
 
 
@@ -15,10 +16,7 @@ def test_db(tmp_path, monkeypatch):
 
 @pytest.fixture
 def llm_module(monkeypatch):
-    monkeypatch.setenv(
-        "GEMINI_API_KEY",
-        "test-api-key"
-    )
+    monkeypatch.setenv("GEMINI_API_KEY", "test-api-key")
 
     from backend import llm
 
@@ -27,18 +25,15 @@ def llm_module(monkeypatch):
 
 @pytest.fixture
 def api_client(test_db, llm_module, monkeypatch):
-    from fastapi.testclient import TestClient
     from backend import main
 
-    def mock_stream_response(messages):
+    def fake_stream_response(messages):
         yield "Hello"
         yield " from"
         yield " the AI!"
 
     monkeypatch.setattr(
-        main,
-        "stream_response",
-        mock_stream_response
+        main, "stream_response", fake_stream_response
     )
 
     with TestClient(main.app) as client:
