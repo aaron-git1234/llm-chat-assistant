@@ -11,3 +11,15 @@ def test_db(tmp_path, monkeypatch):
     database.init_db()
 
     return db_path
+
+
+@pytest.fixture
+def llm_module(monkeypatch):
+    monkeypatch.setenv(
+        "GEMINI_API_KEY",
+        "test-api-key"
+    )
+
+    from backend import llm
+
+    return llm
