@@ -10,10 +10,20 @@ from backend.database import (
     clear_messages
 )
 from collections.abc import Iterator
+from fastapi import FastAPI, HTTPException
+import sqlite3
+import logging
+
+logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_db()
+    try:
+        init_db()
+    except (sqlite3.Error, OSError):
+        logger.exception("Failed to initialize database")
+        raise
+
     yield
 
 app = FastAPI(lifespan=lifespan)
@@ -49,24 +59,48 @@ def stream_and_save(messages: list[dict]) -> Iterator[str]:
 
 @app.post("/chat")
 def chat(data: ChatRequest):
-    save_message("user", data.message)
+    try:
+        save_message("user", data.message)
+        messages = get_messages()
 
-    messages = get_messages()
+    except (sqlite3.Error, OSError):
+        logger.exception("Failed to save or retrieve chat messages")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to process your message. Please try again later."
+        )
 
     return StreamingResponse(
         stream_and_save(messages),
-        media_type="text/plain"  # tells the client what kind of content it is receivingA
+        media_type="text/plain"
     )
 
-# register an HTTP GET endpoint
 @app.get("/history")
 def get_history():
-    return get_messages()
+    try:
+    
+        return get_messages()
+
+    except (sqlite3.Error, OSError):
+        logger.exception("Failed to retrieve conversation history")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to retrieve conversation history."
+        )
 
 @app.delete("/history")
 def delete_history():
-    clear_messages()
+    try:
+        clear_messages()
 
-    return {
-        "message": "Conversation history cleared"
-    }
+    except (sqlite3.Error, OSError):
+        logger.exception("Failed to clear conversation history")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to clear conversation history."
+        )
+
+    return {"message": "Conversation history cleared"}
